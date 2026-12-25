@@ -17,3 +17,13 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/check-keys.mjs
+
+  # The tests that need no installed packages.
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test scripts/test/*.test.mjs server/test/analyze.test.js server/test/game.test.js server/test/gemini.test.js

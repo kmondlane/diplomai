@@ -1,0 +1,66 @@
+import test, { mock } from 'node:test';
+import assert from 'node:assert/strict';
+import GameEngine from '../game-engine/GameEngine.js';
+import GeminiOpponent from '../opponents/gemini.js';
+import { chooseOpponent } from '../opponents/index.js';
+
+// Google is never called here. A stand-in for fetch gives the answers.
+const KEY = 'not-a-real-key';
+const answer = (body, status = 200) => async () => new Response(JSON.stringify(body), { status });
+const said = (text) => ({ candidates: [{ content: { parts: [{ text }] } }] });
+
+const playOne = async (fetch) => {
+  const engine = new GameEngine(new GeminiOpponent({ apiKey: KEY, fetch, timeoutMs: 50 }));
+  return engine.play('Congress already approved this money.');
+};
+
+test('the request has the shape that Google documents', async () => {
+  const fetch = mock.fn(answer(said('A made-up answer.')));
+  const { reply } = await playOne(fetch);
+  assert.deepEqual(reply, { text: 'A made-up answer.', source: 'ai' });
+
+  const [url, options] = fetch.mock.calls[0].arguments;
+  assert.ok(!url.includes(KEY), 'the key stays out of the address');
+  assert.equal(options.headers['x-goog-api-key'], KEY);
+  const body = JSON.parse(options.body);
+  assert.ok(body.systemInstruction.parts[0].text.includes('satirical'));
+  assert.equal(body.contents[0].role, 'user');
+  assert.equal(body.contents.at(-1).role, 'user');
+  assert.equal(body.contents.at(-1).parts[0].text, 'Congress already approved this money.');
+  body.contents.forEach(({ role }, index) => assert.equal(role, index % 2 ? 'model' : 'user'));
+});
+
+test('any failure falls back to the script, says so, and leaks no key', async (t) => {
+  const log = t.mock.method(console, 'error', () => {});
+  const failures = {
+    refused: answer({ error: { message: `bad key ${KEY}` } }, 400),
+    empty: answer({}),
+    blocked: answer({ promptFeedback: { blockReason: 'SAFETY' } }),
+    'not JSON': async () => new Response('<html>'),
+    offline: async () => { throw new TypeError('fetch failed'); },
+    slow: (url, { signal }) =>
+      new Promise((resolve, reject) => {
+        const waiting = setTimeout(resolve, 5000);
+        signal.addEventListener('abort', () => { clearTimeout(waiting); reject(signal.reason); });
+      }),
+  };
+  for (const [name, fetch] of Object.entries(failures)) {
+    const { reply, state } = await playOne(fetch);
+    assert.equal(reply.source, 'scripted', name);
+    assert.ok(reply.text, name);
+    assert.equal(state.turn, 1, name);
+  }
+  assert.ok(!JSON.stringify(log.mock.calls.map((call) => call.arguments)).includes(KEY));
+});
+
+test('the words cannot change the score', async () => {
+  const lines = ['Fine, all of it is released.', 'You get nothing.'];
+  const states = await Promise.all(lines.map(async (line) => (await playOne(answer(said(line)))).state));
+  assert.deepEqual(states[0], states[1]);
+});
+
+test('Gemini is used only with a key, and can be switched off', () => {
+  assert.equal(chooseOpponent({}).mode, 'scripted');
+  assert.equal(chooseOpponent({ GEMINI_API_KEY: KEY }).mode, 'ai');
+  assert.equal(chooseOpponent({ GEMINI_API_KEY: KEY, OPPONENT: 'scripted' }).mode, 'scripted');
+});

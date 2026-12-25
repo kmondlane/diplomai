@@ -38,7 +38,8 @@ const HEDGE = /\b(talk|discuss|think|explain|understand|hear|heard|consider(?! i
 const INVESTIGATE_RIVAL = /\b(investigat(e|ing)|look(ing)? (\w+ )?into|prob(e|ing)|dig(ging)? into|go(ing)? after)\b/;
 const OPEN_INVESTIGATION = /\b(open|start|launch|begin|order|announce|reopen|do|conduct|run|give|get|support)\w*\b.{0,40}\b(investigations?|probe|inquiry)\b/;
 const GO_ALONG = /\b(look(ing)? into (it|that|this)|(that|the|this|your|a) favou?r|whatever you (want|need|say|ask)|anything you (want|need|say|ask)|consider it done|do (it|that|this))\b/;
-const SHORT_YES = /^(yes|yeah|ok|okay|sure|fine|deal|agreed|absolutely|of course|certainly|done|you got it|you have a deal|consider it done|it's a deal)( (mr|mister) president| sir)?$/;
+const YES = "yes|yeah|ok|okay|sure|fine|deal|agreed|absolutely|of course|certainly|done|you got it|you have a deal|it's a deal";
+const SHORT_YES = new RegExp(`^(${YES})( (${YES}))*( (mr|mister) president| sir)?$`);
 
 const MEDIA = /\b(fox( news)?|cnn|interview|press conference|press release|public (statement|announcement)|statement to the (press|media)|on (tv|television|camera|air)|televised|announce (it |this |that )?publicly)\b/;
 

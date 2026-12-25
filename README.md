@@ -9,7 +9,7 @@ a plain drawing with a letter on it. The game has no video or voice of a real pe
 
 ## What you need
 
-- Node.js 18 or newer
+- Node.js 22 or newer
 - No keys. Without one, the opponent is a scripted stand-in, and the screen says so.
 
 ## Set up
@@ -43,6 +43,16 @@ As one server:
 cd client && npm run build
 cd ../server && npm start     # open http://localhost:3001
 ```
+
+## Test it
+
+```bash
+cd server && npm test                 # rules, opponents and web server
+cd client && npm test                 # a full game through the client's store
+node --test scripts/test/*.test.mjs   # the key check, from the project folder
+```
+
+The tests never call Google. The games in them are made up.
 
 ## Rules
 
