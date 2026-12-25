@@ -119,6 +119,10 @@ button, textarea { font: inherit; color: inherit; }
 
 /* Phones: the numbers sit side by side on top, the call gets the rest. */
 @media (max-width: 48rem) {
+  /* The satire line stays on screen while the page scrolls. Only the name above it moves away. */
+  html { scroll-padding-top: 5rem; }
+  .masthead { position: sticky; top: -2.5rem; z-index: 1; flex-direction: column; flex-wrap: nowrap; padding-bottom: 0.5rem; background: var(--page); }
+  .satire { font-size: 0.875rem; }
   .intro { padding-top: 1.5rem; }
   .rules div { grid-template-columns: 1fr; gap: 0.125rem; }
   .call { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding-top: 1rem; }
