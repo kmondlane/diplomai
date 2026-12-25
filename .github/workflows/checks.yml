@@ -36,4 +36,4 @@ jobs:
           node-version: 22
       - run: >-
           node --test scripts/test/*.test.mjs server/test/analyze.test.js server/test/game.test.js
-          server/test/gemini.test.js server/test/limits.test.js
+          server/test/gemini.test.js server/test/limits.test.js client/test/verdict.test.js
