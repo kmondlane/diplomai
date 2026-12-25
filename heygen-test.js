@@ -138,8 +138,7 @@ app.get('/api/config/heygen-info', (req, res) => {
   }
   
   res.json({ 
-    configured: true,
-    keyFirstChars: process.env.HEYGEN_API_KEY.substring(0, 5) + '...'
+    configured: true
   });
 });
 

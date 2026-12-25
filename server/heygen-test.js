@@ -5,7 +5,7 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 console.log('Starting HeyGen API test...');
-console.log('API Key (first few chars):', process.env.HEYGEN_API_KEY?.substring(0, 5) + '...');
+console.log('API key:', process.env.HEYGEN_API_KEY ? 'set' : 'not set');
 console.log('Environment variables:', {
   PORT: process.env.PORT,
   CLIENT_URL: process.env.CLIENT_URL,

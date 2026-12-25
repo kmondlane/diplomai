@@ -1,3 +1,4 @@
+import './config.js'; // first, so that every later import sees the settings
 import express from 'express';
 import cors from 'cors';
 import { fileURLToPath } from 'url';
@@ -5,11 +6,7 @@ import { dirname, join } from 'path';
 import { TrumpAgent, RefereeAgent } from './prompts/agents.js';
 import GameEngine from './game-engine/GameEngine.js';
 import heygenService from './services/heygenService.js';
-import dotenv from 'dotenv';
 import crypto from 'crypto';
-
-// Load environment variables
-dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -27,17 +24,6 @@ app.use(express.static(join(__dirname, '../client/dist')));
 
 // Store active sessions
 const activeSessions = new Map();
-
-// Endpoint to get the Gemini API key
-app.get('/api/config/gemini-key', (req, res) => {
-  // Only return the key if it exists
-  if (!process.env.GEMINI_API_KEY) {
-    return res.status(404).json({ error: 'API key not configured' });
-  }
-  
-  // Return the API key
-  res.json({ apiKey: process.env.GEMINI_API_KEY });
-});
 
 // New endpoint for HeyGen API configuration
 app.get('/api/config/heygen-info', (req, res) => {

@@ -38,7 +38,6 @@ const FORCE_MOCK_MODE = false;
 console.log('HeyGen API Key exists:', !!process.env.HEYGEN_API_KEY);
 if (process.env.HEYGEN_API_KEY) {
   console.log('HeyGen API Key length:', process.env.HEYGEN_API_KEY.length);
-  console.log('HeyGen API Key first 10 chars:', process.env.HEYGEN_API_KEY.substring(0, 10));
 }
 
 console.log('HeyGen API Key exists:', !!process.env.HEYGEN_API_KEY);

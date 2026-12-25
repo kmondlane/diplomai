@@ -1,7 +1,5 @@
 import { StreamingAvatar, TaskType } from '@heygen/streaming-avatar';
-import dotenv from 'dotenv';
-
-dotenv.config();
+import '../config.js';
 
 // Default avatar options
 const DEFAULT_AVATAR_ID = 'Dexter_Lawyer_Sitting_public';

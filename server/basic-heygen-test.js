@@ -6,7 +6,7 @@ dotenv.config();
 const HEYGEN_API_KEY = process.env.HEYGEN_API_KEY;
 
 console.log('Starting basic HeyGen API test...');
-console.log('API Key (first few chars):', HEYGEN_API_KEY?.substring(0, 5) + '...');
+console.log('API key:', HEYGEN_API_KEY ? 'set' : 'not set');
 
 async function testHeyGenAPI() {
   try {

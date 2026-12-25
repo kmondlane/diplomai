@@ -1,6 +1,4 @@
-import dotenv from 'dotenv';
-
-dotenv.config();
+import '../config.js';
 
 // System prompt for Trump character 
 const DEFAULT_SYSTEM_PROMPT = `

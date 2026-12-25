@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stops a commit that holds a key. Turn it on once per clone with:
+#   git config core.hooksPath .githooks
+exec node scripts/check-keys.mjs --staged

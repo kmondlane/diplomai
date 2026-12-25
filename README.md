@@ -38,9 +38,22 @@ cd ../server
 npm install
 ```
 
-3. Configure environment variables:
-   - Copy `.env.example` to `.env`
-   - Set `HEYGEN_API_KEY` if you have one (optional for mock mode)
+3. Add your settings (optional):
+
+```bash
+# From the project folder. .env is ignored by git.
+cp .env.example .env
+```
+
+   Keys are read by the server only. Never put one in a page or in the client code.
+
+4. Turn on the check that stops a commit holding a key:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+   Run it by hand with `node scripts/check-keys.mjs`. It also runs on every pull request.
 
 ### Running the App
 

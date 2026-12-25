@@ -214,69 +214,6 @@ export const useGameStore = create((set, get) => ({
     };
   },
 
-  // Generate response using Gemini API
-  generateGeminiResponse: async (userInput) => {
-    try {
-      // Get the API key
-      const response = await fetch('/api/config/gemini-key');
-      const { apiKey } = await response.json();
-      
-      if (!apiKey) {
-        throw new Error('No API key available');
-      }
-      
-      // Get current conversation history
-      const conversationHistory = [...get().conversationHistory];
-      
-      // Add user input to conversation history
-      conversationHistory.push({ role: "user", content: userInput });
-      
-      // Call the Gemini API
-      const geminiResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${apiKey}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          contents: conversationHistory,
-          generationConfig: {
-            temperature: 0.9,
-            topK: 40,
-            topP: 0.95,
-            maxOutputTokens: 250,
-          },
-        }),
-      });
-      
-      if (!geminiResponse.ok) {
-        throw new Error(`Gemini API error: ${geminiResponse.status}`);
-      }
-      
-      const data = await geminiResponse.json();
-      const generatedText = data.candidates[0].content.parts[0].text;
-      
-      // Add assistant response to history
-      conversationHistory.push({ role: "assistant", content: generatedText });
-      
-      // Limit conversation history length to avoid hitting token limits
-      let updatedHistory = conversationHistory;
-      if (conversationHistory.length > 15) {
-        // Keep system prompt and last 10 exchanges
-        updatedHistory = [
-          conversationHistory[0],
-          ...conversationHistory.slice(conversationHistory.length - 10)
-        ];
-      }
-      
-      set({ conversationHistory: updatedHistory });
-      
-      return generatedText;
-    } catch (error) {
-      console.error("Error generating response:", error);
-      return "Sorry, I'm having trouble right now. The call was perfect though, believe me.";
-    }
-  },
-
   processInput: async (text) => {
     set({ sessionStatus: 'processing' });
     

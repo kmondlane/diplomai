@@ -22,5 +22,4 @@ console.log('.env exists:', fs.existsSync(envPath));
 dotenv.config({ path: envPath });
 console.log('Environment loaded');
 console.log('HEYGEN_API_KEY exists:', !!process.env.HEYGEN_API_KEY);
-console.log('HEYGEN_API_KEY (first 5 chars):', process.env.HEYGEN_API_KEY ? process.env.HEYGEN_API_KEY.substring(0, 5) : 'not found');
 console.log('Test completed successfully');

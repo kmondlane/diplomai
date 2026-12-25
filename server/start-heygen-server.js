@@ -20,14 +20,11 @@ console.log('Starting server with HeyGen integration...');
 console.log('Server will be available at http://localhost:3001');
 console.log('Minimal test can be accessed at: file://' + join(__dirname, '../minimal-test/heygen-minimal.html'));
 
-// Print HeyGen API key status (first few chars only for security)
+// Say whether a HeyGen API key is set, never any part of it
 const envContent = fs.readFileSync(envPath, 'utf8');
 const heygenMatch = envContent.match(/HEYGEN_API_KEY=(.+)/);
 if (heygenMatch && heygenMatch[1]) {
-  const apiKey = heygenMatch[1];
-  const maskedKey = apiKey.substring(0, 5) + '...' + apiKey.substring(apiKey.length - 3);
-  console.log('HeyGen API Key found:', maskedKey);
-  console.log('API Key length:', apiKey.length);
+  console.log('HeyGen API key: set');
 } else {
   console.error('Warning: No HeyGen API key found in .env file');
 }

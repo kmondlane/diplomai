@@ -55,10 +55,8 @@ app.get('/api/health', (req, res) => {
 app.get('/api/test/heygen', async (req, res) => {
   const isValid = await testHeyGenKey();
   res.json({ 
-    valid: isValid, 
-    key_preview: process.env.HEYGEN_API_KEY ? 
-      `${process.env.HEYGEN_API_KEY.substring(0, 5)}...` : 
-      'not set'
+    valid: isValid,
+    key: process.env.HEYGEN_API_KEY ? 'set' : 'not set'
   });
 });
 

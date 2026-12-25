@@ -6,7 +6,7 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 const apiKey = process.env.HEYGEN_API_KEY;
-console.log('Using API Key:', apiKey);
+console.log('API key:', apiKey ? 'set' : 'not set');
 
 async function testEndpoint(endpoint, method = 'GET', body = null) {
   console.log(`Testing endpoint: ${endpoint} with method: ${method}`);

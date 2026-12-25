@@ -13,7 +13,7 @@ dotenv.config({ path: resolve(__dirname, '../.env') });
 const HEYGEN_API_KEY = process.env.HEYGEN_API_KEY;
 
 console.log('Starting HeyGen API test with node-fetch...');
-console.log('API Key (first few chars):', HEYGEN_API_KEY?.substring(0, 5) + '...');
+console.log('API key:', HEYGEN_API_KEY ? 'set' : 'not set');
 console.log('API Key length:', HEYGEN_API_KEY?.length);
 
 async function testHeyGenAPI() {

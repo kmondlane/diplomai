@@ -1,0 +1,13 @@
+# Settings and keys
+.env
+.env.*
+!.env.example
+
+# Installed packages and build output
+node_modules/
+dist/
+
+# Logs and system files
+*.log
+.DS_Store
+Thumbs.db
