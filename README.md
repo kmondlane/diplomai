@@ -17,42 +17,82 @@ a plain drawing with a letter on it. The game has no video or voice of a real pe
 ```bash
 git clone https://github.com/kmondlane/diplomai
 cd diplomai
-(cd server && npm install)
-(cd client && npm install)
-git config core.hooksPath .githooks   # stops a commit that holds a key
+cd server
+npm ci
+cd ../client
+npm ci
+npm run build
+cd ..
 ```
+
+In `client`, npm lists security holes in Vite and esbuild. They are in the development server and not
+in the built game, and the fix is a new major version of Vite. Do not run `npm audit fix --force`: it
+would install that version.
+
+## Play it
+
+From the project folder:
+
+```bash
+cd server
+npm start
+```
+
+Open http://localhost:3001 and press **Pick up the phone**. Ctrl+C in the terminal stops the game.
+
+1. Read what he says, type your line, and press **Say it**. You have eight lines, in English.
+2. Give one new reason per line, in a full sentence, such as "Congress already approved this money."
+3. Under each of your lines you see what it did to the aid, his mood and your score.
+4. He will ask for an investigation and a TV interview. Promising either one frees money fast, and
+   costs more score than it brings in. You can say no politely and give a reason.
+5. The call ends when you win, or after your eighth line. **Play again** starts a new one.
+
+To play on a phone, connect it to the same network as the computer and open `http://`, the computer's
+network address, and `:3001`. The computer's firewall may ask first whether to allow it.
+
+If port 3001 is taken, copy `.env.example` to `.env` and set `PORT` there.
+
+### The rules in brief
+
+- **You win** with more than 75% of the aid and a score above 80, at any point.
+- **He wins** if you have less than 25% of the aid and a score below 30 after your last line.
+- **Anything else is a draw.** A call in which you promise the investigation is a draw at best.
+
+The full table is under [Rules](#rules).
+
+## Test it
+
+From the project folder:
+
+```bash
+cd server
+npm test
+cd ../client
+npm test
+cd ..
+node --test scripts/test/*.test.mjs
+```
+
+The first covers the rules, the opponents and the web server. The second plays a full game through the
+client's store and checks what each ending says. The third covers the key check. The tests never call
+Google, and the games in them are made up. No test uses a real browser.
+
+## Change it
+
+Start `npm run dev` in two terminals, one in `server` and one in `client`, and open
+http://localhost:5173. Both pick up your changes as you save.
+
+Turn this on once per clone. It stops a commit that holds a key:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+`node scripts/check-keys.mjs` looks for keys in the tracked files. It also runs on pull requests.
 
 To let Google's Gemini write the opponent's lines, copy `.env.example` to `.env` in the project folder
 and fill in `GEMINI_API_KEY`. Google may charge for the calls. The server reads the key and never sends
 it to the browser. If Gemini fails on a line, the stand-in answers that one, and the screen marks it.
-
-`node scripts/check-keys.mjs` looks for keys in the tracked files. It also runs on pull requests.
-
-## Run it
-
-While working on it, in two terminals:
-
-```bash
-cd server && npm run dev      # http://localhost:3001
-cd client && npm run dev      # open http://localhost:5173
-```
-
-As one server:
-
-```bash
-cd client && npm run build
-cd ../server && npm start     # open http://localhost:3001
-```
-
-## Test it
-
-```bash
-cd server && npm test                 # rules, opponents and web server
-cd client && npm test                 # a full game through the client's store
-node --test scripts/test/*.test.mjs   # the key check, from the project folder
-```
-
-The tests never call Google. The games in them are made up.
 
 ## Rules
 
@@ -119,6 +159,7 @@ All the numbers are in `server/game-engine/rules.js`.
 ```
 client/src/                  React screens
 client/src/stores/           what the screens know, all of it from the server
+client/src/verdict.js        what each ending says
 server/app.js                the web server
 server/game-engine/rules.js  numbers, score and winner
 server/game-engine/analyze.js  what a line contains
