@@ -37,7 +37,7 @@ export default class GeminiOpponent {
   static label = 'AI-written by Gemini';
 
   constructor({ apiKey, model = DEFAULT_MODEL, fetch = globalThis.fetch, timeoutMs = 15_000 }) {
-    this.apiKey = apiKey;
+    this.apiKey = apiKey.trim();
     this.model = model;
     this.fetch = fetch;
     this.timeoutMs = timeoutMs;
@@ -52,7 +52,9 @@ export default class GeminiOpponent {
     try {
       return { text: await this.ask(turn), source: 'ai' };
     } catch (error) {
-      console.error('Gemini did not answer, using the stand-in:', error.message);
+      // Some errors quote the header that caused them, and the key is in one.
+      const reason = String(error.message).replaceAll(this.apiKey, '[key]');
+      console.error('Gemini did not answer, using the stand-in:', reason);
       return this.standIn.reply(turn);
     }
   }
@@ -81,7 +83,12 @@ export default class GeminiOpponent {
     if (!response.ok) throw new Error(`Google answered with status ${response.status}`);
 
     const data = await response.json();
-    const text = (data.candidates?.[0]?.content?.parts ?? [])
+    const candidate = data.candidates?.[0];
+    // Anything but these two, such as SAFETY, means that Google cut him off.
+    if (candidate?.finishReason && !['STOP', 'MAX_TOKENS'].includes(candidate.finishReason)) {
+      throw new Error(`Google stopped the answer: ${candidate.finishReason}`);
+    }
+    const text = (candidate?.content?.parts ?? [])
       .filter((part) => part.text && !part.thought)
       .map((part) => part.text)
       .join('')

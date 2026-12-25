@@ -5,15 +5,20 @@ on:
     branches: [main]
   pull_request:
 
+# Read only, and no secrets: anyone can open a pull request on a public project.
 permissions:
   contents: read
 
 jobs:
   keys:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # Actions are named by commit, because a version tag can be moved.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - run: node scripts/check-keys.mjs
@@ -21,9 +26,14 @@ jobs:
   # The tests that need no installed packages.
   rules:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - run: node --test scripts/test/*.test.mjs server/test/analyze.test.js server/test/game.test.js server/test/gemini.test.js
+      - run: >-
+          node --test scripts/test/*.test.mjs server/test/analyze.test.js server/test/game.test.js
+          server/test/gemini.test.js server/test/limits.test.js

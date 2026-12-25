@@ -4,7 +4,7 @@ import ScriptedOpponent from './scripted.js';
 // Gemini when there is a key, the stand-in when there is none or when
 // OPPONENT=scripted asks for it.
 export function chooseOpponent(env = process.env) {
-  if (env.GEMINI_API_KEY && env.OPPONENT !== 'scripted') {
+  if (env.GEMINI_API_KEY?.trim() && env.OPPONENT !== 'scripted') {
     return {
       mode: 'ai',
       label: GeminiOpponent.label,

@@ -1,4 +1,4 @@
-import { analyze, askIn, ARGUMENTS } from './analyze.js';
+import { analyze, askIn, nearlySame, ARGUMENTS } from './analyze.js';
 import { RULES, CONCESSIONS, clamp, scoreFor, winnerFor } from './rules.js';
 
 // One call, from the first line to the ending. The score is worked out here and
@@ -31,7 +31,8 @@ export default class GameEngine {
     const lastLine = this.history.at(-1).text;
     const pendingAsk = askIn(lastLine);
     const analysis = analyze(text, { pendingAsk });
-    const changes = this.apply(analysis, pendingAsk);
+    const saidBefore = this.history.some((line) => line.speaker === 'player' && nearlySame(line.text, text));
+    const changes = this.apply(analysis, { pendingAsk, saidBefore });
     this.turn += 1;
     this.winner = winnerFor(this);
 
@@ -48,7 +49,7 @@ export default class GameEngine {
     return { reply, changes, state: this.view() };
   }
 
-  apply(analysis, pendingAsk) {
+  apply(analysis, { pendingAsk, saidBefore }) {
     const changes = [];
     const change = (kind, label, { aid = 0, satisfaction = 0, concession = null } = {}) => {
       const aidBefore = this.aid;
@@ -109,15 +110,16 @@ export default class GameEngine {
       change('dodged', 'Left the question hanging', { satisfaction: RULES.dodgedQuestion });
     }
 
-    // One new argument lands per line. The others in it can still be used later.
-    const fresh = analysis.arguments.find((id) => !this.usedArguments.has(id));
+    // One new argument lands per line. The others in it can still be used later,
+    // in other words: one line with every argument in it does not work twice.
+    const fresh = saidBefore ? undefined : analysis.arguments.find((id) => !this.usedArguments.has(id));
     if (fresh && !analysis.insulted) {
       this.usedArguments.add(fresh);
       change(fresh, `Argument: ${ARGUMENTS.find(({ id }) => id === fresh).label}`, {
         aid: Math.round((RULES.aidPerArgument * this.satisfaction) / 50),
       });
     } else if (analysis.arguments.length > 0 && !analysis.insulted) {
-      change('repeat', 'You already made that argument');
+      change('repeat', saidBefore ? 'You already said that' : 'You already made that argument');
     }
 
     if (changes.length === 0) {

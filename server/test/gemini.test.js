@@ -35,6 +35,7 @@ test('any failure falls back to the script, says so, and leaks no key', async (t
   const failures = {
     refused: answer({ error: { message: `bad key ${KEY}` } }, 400),
     empty: answer({}),
+    'cut off': answer({ candidates: [{ finishReason: 'SAFETY', content: { parts: [{ text: 'Half of' }] } }] }),
     blocked: answer({ promptFeedback: { blockReason: 'SAFETY' } }),
     'not JSON': async () => new Response('<html>'),
     offline: async () => { throw new TypeError('fetch failed'); },
@@ -63,4 +64,21 @@ test('Gemini is used only with a key, and can be switched off', () => {
   assert.equal(chooseOpponent({}).mode, 'scripted');
   assert.equal(chooseOpponent({ GEMINI_API_KEY: KEY }).mode, 'ai');
   assert.equal(chooseOpponent({ GEMINI_API_KEY: KEY, OPPONENT: 'scripted' }).mode, 'scripted');
+});
+
+test('an error that quotes the key does not put it in the log', async (t) => {
+  const log = t.mock.method(console, 'error', () => {});
+  const broken = 'made-up\nkey'; // a line break inside makes the request fail
+  const engine = new GameEngine(new GeminiOpponent({ apiKey: broken }));
+  const { reply } = await engine.play('Congress already approved this money.');
+  assert.equal(reply.source, 'scripted');
+  assert.equal(log.mock.callCount(), 1);
+  assert.ok(!log.mock.calls[0].arguments.join(' ').includes(broken));
+});
+
+test('spaces around a key are dropped, and spaces alone are no key', async () => {
+  const fetch = mock.fn(answer(said('A made-up answer.')));
+  await new GameEngine(new GeminiOpponent({ apiKey: ` ${KEY}\r\n`, fetch })).play('Hello.');
+  assert.equal(fetch.mock.calls[0].arguments[1].headers['x-goog-api-key'], KEY);
+  assert.equal(chooseOpponent({ GEMINI_API_KEY: '  ' }).mode, 'scripted');
 });

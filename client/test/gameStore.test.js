@@ -74,7 +74,32 @@ test('an answer that got lost is not played twice', async () => {
 
 test('a call the server has forgotten offers a new one', async () => {
   await store().startCall();
-  await toServer(`/api/session/${store().sessionId}/end`, { method: 'POST' });
+  await toServer(`/api/session/${store().sessionId}/end`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{}',
+  });
   assert.equal(await store().say('Hello, are you there?'), false);
   assert.equal(store().lost, true);
+});
+
+test('changing the line after a lost answer keeps the game', async () => {
+  await store().startCall();
+  globalThis.fetch = async (...request) => {
+    await toServer(...request);
+    throw new TypeError('fetch failed');
+  };
+  assert.equal(await store().say('Congress already approved this money.'), false);
+  globalThis.fetch = toServer;
+
+  // The new line is not sent yet: the answer to the first one arrives instead.
+  assert.equal(await store().say('Our soldiers need this aid now.'), false);
+  assert.equal(store().lost, false);
+  assert.equal(store().game.turn, 1);
+  assert.deepEqual(store().lines.map(({ speaker }) => speaker), ['opponent', 'player', 'opponent']);
+  assert.equal(store().lines[1].text, 'Congress already approved this money.');
+
+  assert.equal(await store().say('Our soldiers need this aid now.'), true);
+  assert.equal(store().game.turn, 2);
+  assert.equal(store().error, null);
 });

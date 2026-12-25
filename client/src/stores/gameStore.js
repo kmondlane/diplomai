@@ -21,6 +21,7 @@ const post = async (path, body = {}) => {
   if (!response.ok || !data) {
     const error = new Error(data?.error ?? 'Something went wrong on the line. Try again.');
     error.restart = data?.restart === true;
+    error.missed = data?.missed ?? null;
     throw error;
   }
   return data;
@@ -68,20 +69,25 @@ export const useGameStore = create((set, get) => ({
     const { sessionId, busy, game } = get();
     if (busy || !sessionId || game.status === 'over') return false;
     set({ busy: true, error: null });
-    try {
-      const { reply, changes, state } = await post(`/api/session/${sessionId}/interact`, {
-        text,
-        turn: game.turn,
-      });
+    const played = (text, { reply, changes, state }) =>
       set(({ lines }) => ({
         busy: false,
         game: state,
         lines: [...lines, { speaker: 'player', text, changes }, { speaker: 'opponent', ...reply }],
         screen: state.status === 'over' ? 'ending' : 'call',
       }));
+    try {
+      const answer = await post(`/api/session/${sessionId}/interact`, {
+        text,
+        turn: game.turn,
+      });
+      played(text, answer);
       return true;
     } catch (error) {
-      set({ busy: false, error: error.message, lost: error.restart === true });
+      // An earlier line had gone through and only its answer was lost.
+      if (error.missed) played(error.missed.text, error.missed);
+      const over = get().game.status === 'over';
+      set({ busy: false, error: over ? null : error.message, lost: error.restart === true });
       return false;
     }
   },

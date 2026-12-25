@@ -92,9 +92,21 @@ test('a line that comes in again gets the same answer and uses no turn', async (
   assert.deepEqual(again.data, first.data);
   assert.equal(again.data.state.turn, 1);
 
+  await post(`/api/session/${sessionId}/interact`, { text: 'Hello.', turn: 1 });
   const stale = await post(`/api/session/${sessionId}/interact`, { text: 'Something else.', turn: 0 });
   assert.equal(stale.status, 409);
   assert.equal(stale.data.restart, true);
+});
+
+test('a changed line after a lost answer brings that answer, and the game goes on', async () => {
+  const { sessionId } = await start();
+  const path = `/api/session/${sessionId}/interact`;
+  const first = await post(path, { text: 'Congress already approved this money.', turn: 0 });
+  const changed = await post(path, { text: 'Our soldiers need this aid now.', turn: 0 });
+  assert.equal(changed.status, 409);
+  assert.ok(!changed.data.restart);
+  assert.deepEqual(changed.data.missed, { text: 'Congress already approved this money.', ...first.data });
+  assert.equal((await post(path, { text: 'Our soldiers need this aid now.', turn: 1 })).data.state.turn, 2);
 });
 
 test('a line sent while he is answering is turned away', async () => {
@@ -109,13 +121,16 @@ test('a line sent while he is answering is turned away', async () => {
   };
   await withServer({ opponent: slow }, async (call) => {
     const { sessionId } = (await call('/api/session/start')).data;
-    const first = call(`/api/session/${sessionId}/interact`, { text: 'One.' });
+    const first = call(`/api/session/${sessionId}/interact`, { text: 'One.', turn: 0 });
     while (!answer) await new Promise((resolve) => setTimeout(resolve, 5));
-    const second = await call(`/api/session/${sessionId}/interact`, { text: 'Two.' });
+    // The same line again, after the connection broke, waits for the same answer.
+    const same = call(`/api/session/${sessionId}/interact`, { text: 'One.', turn: 0 });
+    const second = await call(`/api/session/${sessionId}/interact`, { text: 'Two.', turn: 0 });
     assert.equal(second.status, 409);
     assert.ok(!second.data.restart);
     answer({ text: 'Fine.', source: 'scripted' });
     assert.equal((await first).data.state.turn, 1);
+    assert.deepEqual((await same).data, (await first).data);
   });
 });
 
@@ -146,4 +161,66 @@ test('limits on lines, starts and open calls', async () => {
 test('no address hands out a key', async () => {
   const response = await fetch(`${base}/api/config/gemini-key`);
   assert.equal(response.status, 404);
+});
+
+test('a quiet call is forgotten, also when nobody starts another', async () => {
+  await withServer({ idleMs: 50 }, async (call) => {
+    const { sessionId } = (await call('/api/session/start')).data;
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    const { status, data } = await call(`/api/session/${sessionId}/interact`, { text: 'Hello.' });
+    assert.equal(status, 404);
+    assert.equal(data.restart, true);
+  });
+});
+
+test('one visitor cannot take every line', async () => {
+  await withServer({ limits: { openCalls: 3, openCallsPerVisitor: 2 } }, async (call) => {
+    const ids = [];
+    for (let count = 0; count < 5; count += 1) {
+      const { status, data } = await call('/api/session/start');
+      assert.equal(status, 201);
+      ids.push(data.sessionId);
+    }
+    const answers = await Promise.all(ids.map((id) => call(`/api/session/${id}/interact`, { text: 'Hello.' })));
+    assert.deepEqual(answers.map(({ status }) => status), [404, 404, 404, 200, 200]);
+  });
+});
+
+test('another site cannot start a call or read an answer', async () => {
+  const response = await fetch(`${base}/api/session/start`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain', Origin: 'https://another-site.example' },
+    body: '{}',
+  });
+  assert.equal(response.status, 415);
+  const json = await fetch(`${base}/api/session/start`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://another-site.example' },
+    body: '{}',
+  });
+  assert.equal(json.headers.get('access-control-allow-origin'), null);
+  assert.match(json.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+});
+
+test('a request that cannot be read is not called our mistake', async (t) => {
+  const log = t.mock.method(console, 'error', () => {});
+  const headers = { 'Content-Type': 'application/json' };
+  const bad = [
+    fetch(`${base}/api/session/%E0%A4%A/interact`, { method: 'POST', headers, body: '{}' }),
+    fetch(`${base}/%E0%A4%A`),
+    fetch(`${base}/api/session/start`, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=nope' }, body: '{}' }),
+  ];
+  for (const response of await Promise.all(bad)) {
+    assert.ok(response.status >= 400 && response.status < 500, `status ${response.status}`);
+    assert.ok(!/node_modules|URIError/.test(await response.text()));
+  }
+  assert.equal(log.mock.callCount(), 0);
+});
+
+test('a line in another alphabet is sent back and uses no turn', async () => {
+  const { sessionId } = await start();
+  const { status, data } = await say(sessionId, 'Наші солдати гинуть без цієї допомоги.');
+  assert.equal(status, 400);
+  assert.match(data.error, /English/);
+  assert.equal((await say(sessionId, 'Слава Україні! Our soldiers need this aid now.')).data.state.turn, 1);
 });

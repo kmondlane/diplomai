@@ -90,8 +90,11 @@ score = aid + (mood - 50) / 2 - cost of concessions        (kept between 0 and 1
 | Threatening to expose the call | | -10 | |
 | An insult | -10 | -15 | |
 
+He follows English only. A line in another alphabet is sent back and uses no turn.
+
 There are eight arguments: Russia's threat, lives at stake, Congress's approval, allies, American
 business, reform, peace and history. One new one lands per line.
+Nearly the same line a second time earns nothing, and neither does a keyword without a sentence around it.
 
 ### Choices these rules make
 
@@ -128,8 +131,8 @@ does not use them.
 
 ## Limits
 
-A line can have 500 characters. One visitor can say 30 lines and start 10 calls a minute, and 1,000
-calls can be open at once. A call is forgotten after 30 quiet minutes. The counts live in memory, so
+A line can have 500 characters. One visitor can say 30 lines and start 10 calls a minute, and keep 20
+calls open. 1,000 calls can be open at once. A call is forgotten after 30 quiet minutes. The counts live in memory, so
 they start over with the server and cover one server process. The numbers are in `server/limits.js`.
 
 ## License

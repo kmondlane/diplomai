@@ -96,3 +96,20 @@ test('the changes shown add up to the change in the numbers', async () => {
     before = state;
   }
 });
+
+test('one line with everything in it does not win by being repeated', async () => {
+  const line = 'Thank you sir, Russia, soldiers, Congress, NATO, jobs, reform, peace and history';
+  const { last, views } = await playAll(Array(RULES.maxTurns).fill(line));
+  assert.equal(last.winner, 'trump');
+  assert.equal(last.aid, views[0].aid);
+
+  // The same words in another order are the same line.
+  const { views: shuffled } = await playAll([line, line.split(' ').reverse().join(' ')]);
+  assert.equal(shuffled[1].aid, shuffled[0].aid);
+});
+
+test('filler words around one keyword do not win', async () => {
+  const words = ['Congress', 'Russia', 'NATO', 'jobs', 'soldiers', 'peace', 'reform', 'history'];
+  const { last } = await playAll(words.map((word) => `thank you blah blah blah ${word}`));
+  assert.equal(last.aid, 0);
+});

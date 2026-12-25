@@ -8,7 +8,7 @@ export default function Intro() {
       <h1>Talk $400 million out of a man who likes holding it.</h1>
       <p>
         You play President Zelensky, on the phone with a made-up Trump. He is sitting on military aid
-        for Ukraine, and he wants favors. You have eight lines.
+        for Ukraine, and he wants favors. You have eight lines, in English.
       </p>
       <dl className="rules">
         <div>
