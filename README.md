@@ -127,9 +127,6 @@ server/limits.js             what one visitor may do
 server/opponents/            the scripted stand-in and Gemini
 ```
 
-`minimal-test/`, the `.bat` files and the other servers in `server/` are early experiments. The game
-does not use them.
-
 ## Limits
 
 A line can have 500 characters. One visitor can say 30 lines and start 10 calls a minute, and keep 20
