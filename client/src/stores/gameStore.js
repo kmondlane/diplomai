@@ -18,7 +18,8 @@ const post = async (path, body = {}) => {
     );
   }
   const data = await response.json().catch(() => null);
-  if (!response.ok || !data) {
+  // Something between the page and the game can answer in its place.
+  if (!response.ok || !data?.state) {
     const error = new Error(data?.error ?? 'Something went wrong on the line. Try again.');
     error.restart = data?.restart === true;
     error.missed = data?.missed ?? null;

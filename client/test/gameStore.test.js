@@ -103,3 +103,21 @@ test('changing the line after a lost answer keeps the game', async () => {
   assert.equal(store().game.turn, 2);
   assert.equal(store().error, null);
 });
+
+test('an answer that is not from the game is an error in plain words', async () => {
+  const notTheGame = async () => new Response('{}', { status: 200 });
+  globalThis.fetch = notTheGame;
+  await store().startCall();
+  assert.equal(store().screen, 'intro');
+  assert.match(store().error, /Something went wrong on the line/);
+
+  globalThis.fetch = toServer;
+  await store().startCall();
+  globalThis.fetch = notTheGame;
+  assert.equal(await store().say('Our soldiers need this aid.'), false);
+  assert.match(store().error, /Something went wrong on the line/);
+  assert.equal(store().game.turn, 0);
+
+  globalThis.fetch = toServer;
+  assert.equal(await store().say('Our soldiers need this aid.'), true);
+});
