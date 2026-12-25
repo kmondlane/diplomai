@@ -109,6 +109,9 @@ test('the reason for the opponent is clear and shows no key', () => {
   assert.match(why({ GEMINI_API_KEY: KEY, OPPONENT: 'scripted' }), /OPPONENT is set to scripted/);
   assert.match(why({ GEMINI_API_KEY: KEY }), /GEMINI_API_KEY is set\. Model: gemini-3\.5-flash-lite\./);
   assert.match(why({ GEMINI_API_KEY: KEY, GEMINI_MODEL: 'gemini-made-up' }), /Model: gemini-made-up\./);
+  // A slip in OPPONENT still means Gemini, so it has to say so.
+  assert.match(why({ GEMINI_API_KEY: KEY, OPPONENT: 'script' }), /OPPONENT is ignored/);
+  assert.doesNotMatch(why({ GEMINI_API_KEY: KEY }), /OPPONENT/);
   // A key pasted on the wrong line is not shown either.
   const misplaced = why({ GEMINI_API_KEY: KEY, GEMINI_MODEL: KEY });
   assert.ok(!misplaced.includes(KEY));
@@ -123,4 +126,19 @@ test('settings typed a little differently still count', async () => {
   const modelFor = (GEMINI_MODEL) => chooseOpponent({ GEMINI_API_KEY: KEY, GEMINI_MODEL }).create().model;
   assert.equal(modelFor(' models/gemini-made-up '), 'gemini-made-up');
   assert.equal(modelFor('  '), 'gemini-3.5-flash-lite');
+});
+
+test('an answer in the wrong shape is not shown, and none of it goes in the log', async (t) => {
+  const log = t.mock.method(console, 'error', () => {});
+  const long = 'made-up-key-with-many-letters';
+  const parts = (parts) => JSON.stringify({ candidates: [{ content: { parts } }] });
+  const odd = [`${long} is wrong`, `{"error": ${long}}`, '', 'null', '[]', parts([null]), parts('text'), parts([{ text: { a: 1 } }])];
+  for (const body of odd) {
+    const engine = new GameEngine(new GeminiOpponent({ apiKey: long, fetch: async () => new Response(body) }));
+    const { reply } = await engine.play('Congress already approved this money.');
+    assert.equal(reply.source, 'scripted', body);
+  }
+  assert.equal(log.mock.callCount(), odd.length);
+  // Also not the start of the key, which the parser's message would hold.
+  assert.ok(!JSON.stringify(log.mock.calls.map((call) => call.arguments)).includes('made-up'));
 });

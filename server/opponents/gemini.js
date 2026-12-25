@@ -7,10 +7,10 @@ const LONGEST_REPLY = 600;
 // What the person who runs the server can do about a refusal. Google's own text
 // stays out of the log, because it can quote the request.
 const adviceFor = (status) => {
-  if ([400, 401, 403].includes(status)) return 'Check GEMINI_API_KEY.';
+  if ([400, 401, 403].includes(status)) return 'Check GEMINI_API_KEY, and the billing of its project at Google.';
   if (status === 404) return 'Check GEMINI_MODEL: Google does not know that name.';
   if (status === 402) return 'The prepaid credit at Google is used up.';
-  if (status === 429) return 'Over a limit or a spending cap at Google.';
+  if (status === 429) return 'Over a limit at Google.';
   if (status >= 500) return "The trouble is on Google's side.";
   return '';
 };
@@ -93,14 +93,21 @@ export default class GeminiOpponent {
     );
     if (!response.ok) throw new Error(`Google answered with status ${response.status}. ${adviceFor(response.status)}`.trim());
 
-    const data = await response.json();
-    const candidate = data.candidates?.[0];
+    const answer = await response.text();
+    let data;
+    try {
+      data = JSON.parse(answer);
+    } catch {
+      // The parser's own message quotes the answer, and the log must not.
+      throw new Error('Google sent something that is not JSON');
+    }
+    const candidate = data?.candidates?.[0];
     // Anything but these two, such as SAFETY, means that Google cut him off.
     if (candidate?.finishReason && !['STOP', 'MAX_TOKENS'].includes(candidate.finishReason)) {
       throw new Error(`Google stopped the answer: ${candidate.finishReason}`);
     }
     const text = (candidate?.content?.parts ?? [])
-      .filter((part) => part.text && !part.thought)
+      .filter((part) => typeof part?.text === 'string' && !part.thought)
       .map((part) => part.text)
       .join('')
       .trim();
