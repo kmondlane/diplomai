@@ -119,11 +119,18 @@ server/app.js                the web server
 server/game-engine/rules.js  numbers, score and winner
 server/game-engine/analyze.js  what a line contains
 server/game-engine/GameEngine.js  one call from start to end
+server/limits.js             what one visitor may do
 server/opponents/            the scripted stand-in and Gemini
 ```
 
 `minimal-test/`, the `.bat` files and the other servers in `server/` are early experiments. The game
 does not use them.
+
+## Limits
+
+A line can have 500 characters. One visitor can say 30 lines and start 10 calls a minute, and 1,000
+calls can be open at once. A call is forgotten after 30 quiet minutes. The counts live in memory, so
+they start over with the server and cover one server process. The numbers are in `server/limits.js`.
 
 ## License
 

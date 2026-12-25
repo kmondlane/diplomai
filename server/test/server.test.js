@@ -1,25 +1,38 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../app.js';
+import { LIMITS } from '../limits.js';
 import { chooseOpponent } from '../opponents/index.js';
 import { games } from './made-up-games.js';
 
 let server;
 let base;
 before(async () => {
-  server = createApp({ opponent: chooseOpponent({}) }).listen(0);
+  const limits = { ...LIMITS, linesPerMinute: 1000, startsPerMinute: 1000 };
+  server = createApp({ opponent: chooseOpponent({}), limits }).listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
   base = `http://localhost:${server.address().port}`;
 });
 after(() => server.close());
 
-const post = async (path, body) => {
-  const response = await fetch(base + path, {
+const send = async (to, path, body) => {
+  const response = await fetch(to + path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: typeof body === 'string' ? body : JSON.stringify(body ?? {}),
   });
   return { status: response.status, data: await response.json() };
+};
+const post = (path, body) => send(base, path, body);
+// Runs a server of its own, for tests that need other settings.
+const withServer = async (options, run) => {
+  const own = createApp({ opponent: chooseOpponent({}), ...options }).listen(0);
+  await new Promise((resolve) => own.once('listening', resolve));
+  try {
+    await run((path, body) => send(`http://localhost:${own.address().port}`, path, body));
+  } finally {
+    own.close();
+  }
 };
 const start = async () => (await post('/api/session/start')).data;
 const say = (id, text) => post(`/api/session/${id}/interact`, { text });
@@ -69,6 +82,65 @@ test('an ended call is gone', async () => {
   const { sessionId } = await start();
   assert.equal((await post(`/api/session/${sessionId}/end`)).status, 200);
   assert.equal((await say(sessionId, 'Hello.')).status, 404);
+});
+
+test('a line that comes in again gets the same answer and uses no turn', async () => {
+  const { sessionId } = await start();
+  const line = { text: 'Congress already approved this money.', turn: 0 };
+  const first = await post(`/api/session/${sessionId}/interact`, line);
+  const again = await post(`/api/session/${sessionId}/interact`, line);
+  assert.deepEqual(again.data, first.data);
+  assert.equal(again.data.state.turn, 1);
+
+  const stale = await post(`/api/session/${sessionId}/interact`, { text: 'Something else.', turn: 0 });
+  assert.equal(stale.status, 409);
+  assert.equal(stale.data.restart, true);
+});
+
+test('a line sent while he is answering is turned away', async () => {
+  let answer;
+  const slow = {
+    mode: 'scripted',
+    label: 'Slow stand-in',
+    create: () => ({
+      opening: () => ({ text: 'Hello.', source: 'scripted' }),
+      reply: () => new Promise((resolve) => { answer = resolve; }),
+    }),
+  };
+  await withServer({ opponent: slow }, async (call) => {
+    const { sessionId } = (await call('/api/session/start')).data;
+    const first = call(`/api/session/${sessionId}/interact`, { text: 'One.' });
+    while (!answer) await new Promise((resolve) => setTimeout(resolve, 5));
+    const second = await call(`/api/session/${sessionId}/interact`, { text: 'Two.' });
+    assert.equal(second.status, 409);
+    assert.ok(!second.data.restart);
+    answer({ text: 'Fine.', source: 'scripted' });
+    assert.equal((await first).data.state.turn, 1);
+  });
+});
+
+test('long and broken messages get a clear answer', async () => {
+  const { sessionId, maxLineLength } = await start();
+  assert.equal((await say(sessionId, 'a'.repeat(maxLineLength))).status, 200);
+  assert.equal((await say(sessionId, 'a'.repeat(maxLineLength + 1))).status, 400);
+  assert.equal((await say(sessionId, 'a'.repeat(20_000))).status, 413);
+  const broken = await post(`/api/session/${sessionId}/interact`, '{"text": ');
+  assert.equal(broken.status, 400);
+  assert.ok(!/SyntaxError|node_modules/.test(broken.data.error));
+});
+
+test('limits on lines, starts and open calls', async () => {
+  const limits = { lineLength: 500, linesPerMinute: 2, startsPerMinute: 3, openCalls: 2 };
+  await withServer({ limits }, async (call) => {
+    const { sessionId } = (await call('/api/session/start')).data;
+    const line = `/api/session/${sessionId}/interact`;
+    assert.equal((await call(line, { text: 'One.' })).status, 200);
+    assert.equal((await call(line, { text: 'Two.' })).status, 200);
+    assert.equal((await call(line, { text: 'Three.' })).status, 429);
+    assert.equal((await call('/api/session/start')).status, 201);
+    assert.equal((await call('/api/session/start')).status, 503);
+    assert.equal((await call('/api/session/start')).status, 429);
+  });
 });
 
 test('no address hands out a key', async () => {

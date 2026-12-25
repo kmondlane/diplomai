@@ -3,11 +3,15 @@ import { useGameStore } from '../stores/gameStore.js';
 
 export default function Composer() {
   const [text, setText] = useState('');
-  const { say, startCall, busy, error, lost } = useGameStore();
+  const { say, startCall, busy, error, lost, maxLineLength } = useGameStore();
   const box = useRef(null);
 
+  const left = maxLineLength - text.length;
+
+  // Back to the box after each answer, except on touch screens, where that would
+  // push the keyboard over the answer.
   useEffect(() => {
-    if (!busy) box.current?.focus();
+    if (!busy && window.matchMedia?.('(hover: hover)').matches) box.current?.focus();
   }, [busy]);
 
   const submit = async (event) => {
@@ -28,12 +32,17 @@ export default function Composer() {
         id="line"
         ref={box}
         rows={2}
+        maxLength={maxLineLength}
+        aria-describedby="line-help"
         value={text}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={onKeyDown}
         readOnly={busy}
         placeholder="Give him a reason"
       />
+      <p id="line-help" className="small">
+        {left <= 100 ? `${left} characters left.` : 'Enter sends it. Shift and Enter starts a new row.'}
+      </p>
       {error && <p className="error" role="alert">{error}</p>}
       {lost ? (
         <button type="button" className="primary" onClick={startCall}>Start a new call</button>

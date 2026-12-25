@@ -8,14 +8,19 @@ const post = async (path, body = {}) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(30_000),
     });
-  } catch {
-    throw new Error('The line went dead. Check that the server is running, then try again.');
+  } catch (cause) {
+    throw new Error(
+      cause.name === 'TimeoutError'
+        ? 'He is taking too long to answer. Try again.'
+        : 'The line went dead. Check your connection, then try again.',
+    );
   }
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) {
     const error = new Error(data?.error ?? 'Something went wrong on the line. Try again.');
-    error.status = response.status;
+    error.restart = data?.restart === true;
     throw error;
   }
   return data;
@@ -31,6 +36,7 @@ const fresh = {
   busy: false,
   error: null,
   lost: false,
+  maxLineLength: 500,
 };
 
 export const useGameStore = create((set, get) => ({
@@ -41,13 +47,14 @@ export const useGameStore = create((set, get) => ({
     const old = get().sessionId;
     set({ busy: true, error: null });
     try {
-      const { sessionId, opponent, opening, state } = await post('/api/session/start');
+      const { sessionId, opponent, opening, state, maxLineLength } = await post('/api/session/start');
       set({
         ...fresh,
         screen: 'call',
         sessionId,
         opponent,
         game: state,
+        maxLineLength,
         lines: [{ speaker: 'opponent', ...opening }],
       });
       if (old) post(`/api/session/${old}/end`).catch(() => {});
@@ -62,7 +69,10 @@ export const useGameStore = create((set, get) => ({
     if (busy || !sessionId || game.status === 'over') return false;
     set({ busy: true, error: null });
     try {
-      const { reply, changes, state } = await post(`/api/session/${sessionId}/interact`, { text });
+      const { reply, changes, state } = await post(`/api/session/${sessionId}/interact`, {
+        text,
+        turn: game.turn,
+      });
       set(({ lines }) => ({
         busy: false,
         game: state,
@@ -71,7 +81,7 @@ export const useGameStore = create((set, get) => ({
       }));
       return true;
     } catch (error) {
-      set({ busy: false, error: error.message, lost: error.status === 404 });
+      set({ busy: false, error: error.message, lost: error.restart === true });
       return false;
     }
   },

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useGameStore } from './stores/gameStore.js';
 import Intro from './components/Intro.jsx';
 import Figure from './components/Figure.jsx';
@@ -8,6 +9,14 @@ import Ending from './components/Ending.jsx';
 
 export default function App() {
   const screen = useGameStore((store) => store.screen);
+  const sessionId = useGameStore((store) => store.sessionId);
+  const heading = useRef(null);
+
+  // The start button is gone once a call begins. Unless the box took the focus,
+  // put it at the top of the call.
+  useEffect(() => {
+    if (sessionId && document.activeElement === document.body) heading.current?.focus();
+  }, [sessionId]);
 
   return (
     <div className="app">
@@ -20,7 +29,7 @@ export default function App() {
         <Intro />
       ) : (
         <main className="call">
-          <h1 className="visually-hidden">The call</h1>
+          <h1 className="visually-hidden" ref={heading} tabIndex={-1}>The call</h1>
           {screen === 'ending' && <Ending />}
           <div className="desk">
             <Figure />

@@ -60,6 +60,18 @@ test('a dead line keeps the game and says what to do', async () => {
   assert.equal(store().error, null);
 });
 
+test('an answer that got lost is not played twice', async () => {
+  await store().startCall();
+  globalThis.fetch = async (...request) => {
+    await toServer(...request);
+    throw new TypeError('fetch failed');
+  };
+  assert.equal(await store().say('Congress already approved this money.'), false);
+  globalThis.fetch = toServer;
+  assert.equal(await store().say('Congress already approved this money.'), true);
+  assert.equal(store().game.turn, 1);
+});
+
 test('a call the server has forgotten offers a new one', async () => {
   await store().startCall();
   await toServer(`/api/session/${store().sessionId}/end`, { method: 'POST' });

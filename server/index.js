@@ -5,7 +5,16 @@ import { chooseOpponent } from './opponents/index.js';
 const PORT = process.env.PORT || 3001;
 const opponent = chooseOpponent();
 
-createApp({ opponent }).listen(PORT, () => {
+// How many proxies stand in front of the server. None by default.
+const trustProxy = Number(process.env.TRUST_PROXY) || false;
+
+const server = createApp({ opponent, trustProxy }).listen(PORT, () => {
   console.log(`DiplomAI server on http://localhost:${PORT}`);
   console.log(`Opponent: ${opponent.label}`);
+});
+
+server.on('error', (error) => {
+  if (error.code !== 'EADDRINUSE') throw error;
+  console.error(`Port ${PORT} is taken. Stop the other program, or set PORT to another number.`);
+  process.exitCode = 1;
 });

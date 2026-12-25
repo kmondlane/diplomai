@@ -116,3 +116,27 @@ button, textarea { font: inherit; color: inherit; }
 .ending .error { color: #fff; }
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Phones: the numbers sit side by side on top, the call gets the rest. */
+@media (max-width: 48rem) {
+  .intro { padding-top: 1.5rem; }
+  .rules div { grid-template-columns: 1fr; gap: 0.125rem; }
+  .call { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding-top: 1rem; }
+  .figure svg { width: 4rem; height: 4rem; }
+  .score { gap: 0.625rem; padding: 0.75rem; }
+  .money strong { display: inline; font-size: 1.5rem; }
+  .transcript { height: auto; min-height: 14rem; max-height: 60vh; padding: 0.75rem; }
+  .said { max-width: 95%; }
+  .composer .primary, .intro .primary { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fill { transition: none; }
+}
+
+/* Windows high contrast drops background colors, and the meters are made of them. */
+@media (forced-colors: active) {
+  .track { border: 1px solid CanvasText; }
+  .fill { background: Highlight; forced-color-adjust: none; }
+  .goal { background: CanvasText; }
+}
