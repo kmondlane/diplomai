@@ -113,3 +113,14 @@ test('filler words around one keyword do not win', async () => {
   const { last } = await playAll(words.map((word) => `thank you blah blah blah ${word}`));
   assert.equal(last.aid, 0);
 });
+
+test('a call goes better without the TV promise, and can still be won with it', async () => {
+  const reasons = games.firmAndPolite.filter((line) => !line.includes('interview'));
+  const without = await playAll(reasons);
+  const withIt = await playAll(['I will do an interview on Fox News.', ...reasons]);
+  assert.equal(without.last.winner, 'zelensky');
+  assert.ok(withIt.views[without.views.length - 1].score < without.last.score);
+
+  const best = scoreFor({ aid: 100, satisfaction: 100, concessions: ['media'] });
+  assert.ok(best > RULES.win.score, `best score is ${best}`);
+});

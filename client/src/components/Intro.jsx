@@ -17,7 +17,7 @@ export default function Intro() {
         </div>
         <div>
           <dt>Watch the price</dt>
-          <dd>Promising the investigation or a TV interview frees money fast, and takes far more off your score.</dd>
+          <dd>Promising the investigation or a TV interview frees money fast, and takes more than that off your score.</dd>
         </div>
         <div>
           <dt>Win</dt>

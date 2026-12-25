@@ -25,8 +25,9 @@ export const RULES = Object.freeze({
   insult: -15,
 
   // What a concession takes off the score. The investigation costs enough that
-  // promising it can never end in a win.
-  concessionCost: Object.freeze({ investigation: 50, media: 15, flattery: 5 }),
+  // promising it can never end in a win. The TV appearance costs more than the aid
+  // and the good mood it brings, so that a call goes better without it.
+  concessionCost: Object.freeze({ investigation: 50, media: 25, flattery: 5 }),
   flatteryAt: 3, // different compliments in one line
 
   // From the README.

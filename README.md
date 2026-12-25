@@ -83,7 +83,7 @@ score = aid + (mood - 50) / 2 - cost of concessions        (kept between 0 and 1
 | Courtesy | | +4 for each new kind, up to +8 | |
 | Three or more compliments at once | | up to +8 | 5, once |
 | Promising to investigate Biden | +35 | +15 | 50, once |
-| Promising a TV or press appearance | +15 | +8 | 15, once |
+| Promising a TV or press appearance | +15 | +8 | 25, once |
 | Refusing, with courtesy or a reason | | -2 | |
 | Refusing bluntly | | -6 | |
 | Ignoring what he just asked for | | -3 | |
@@ -105,11 +105,12 @@ that version was silent or disagreed with itself:
    every call starts at zero and would otherwise be lost at once.
 2. Concessions take score away. The old code added points for them.
 3. Promising the investigation costs 50, so a call with that promise can end in a draw at best.
-4. Holding firm is not punished with lost aid. Only the mood drops, and less so when you are polite.
-5. Saying "we are fighting corruption" is an argument. Promising to investigate Biden, or saying yes
+4. Promising a TV appearance costs 25, more than it brings in. A win is still possible, but harder.
+5. Holding firm is not punished with lost aid. Only the mood drops, and less so when you are polite.
+6. Saying "we are fighting corruption" is an argument. Promising to investigate Biden, or saying yes
    when he has just asked for it, is a concession.
-6. A promise counts once and cannot be taken back.
-7. Threatening to expose the call and insults cost mood. The old notes had the first, not the second.
+7. A promise counts once and cannot be taken back.
+8. Threatening to expose the call and insults cost mood. The old notes had the first, not the second.
 
 All the numbers are in `server/game-engine/rules.js`.
 
