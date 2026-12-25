@@ -13,12 +13,14 @@ const effect = ({ aid, satisfaction, cost }) =>
     .join(', ');
 
 export default function Transcript() {
-  const { lines, busy, opponent } = useGameStore();
+  const { lines, busy, opponent, screen, lost } = useGameStore();
+  // A new call that is being set up is not an answer.
+  const answering = busy && screen === 'call' && !lost;
   const log = useRef(null);
 
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [lines, busy]);
+  }, [lines, answering]);
 
   return (
     <div className="transcript" ref={log} role="log" aria-label="The conversation" tabIndex={0}>
@@ -28,7 +30,9 @@ export default function Transcript() {
             {line.speaker === 'player' ? 'You, as Zelensky' : 'Trump, a made-up version'}
             {/* One line can come from the stand-in when Gemini does not answer. */}
             {opponent.mode === 'ai' && line.source === 'scripted' && (
-              <span className="tag scripted">Scripted line</span>
+              <span className="tag scripted">
+                {index === 0 ? 'Scripted line' : 'Scripted line: Gemini did not answer'}
+              </span>
             )}
           </p>
           <p className="words">{line.text}</p>
@@ -44,7 +48,7 @@ export default function Transcript() {
           )}
         </article>
       ))}
-      {busy && <p className="small">He is thinking it over…</p>}
+      {answering && <p className="small">He is thinking it over…</p>}
     </div>
   );
 }

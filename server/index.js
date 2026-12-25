@@ -10,7 +10,7 @@ const trustProxy = Number(process.env.TRUST_PROXY) || false;
 
 const server = createApp({ opponent, trustProxy }).listen(PORT, () => {
   console.log(`DiplomAI server on http://localhost:${PORT}`);
-  console.log(`Opponent: ${opponent.label}`);
+  console.log(`Opponent: ${opponent.label}, ${opponent.why}.`);
 });
 
 server.on('error', (error) => {

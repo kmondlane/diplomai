@@ -170,6 +170,7 @@ test('a quiet call is forgotten, also when nobody starts another', async () => {
     const { status, data } = await call(`/api/session/${sessionId}/interact`, { text: 'Hello.' });
     assert.equal(status, 404);
     assert.equal(data.restart, true);
+    assert.match(data.error, /quiet for too long, or the game was restarted/);
   });
 });
 

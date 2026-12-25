@@ -74,7 +74,8 @@ node --test scripts/test/*.test.mjs
 ```
 
 The first covers the rules, the opponents and the web server. The second plays a full game through the
-client's store and checks what each ending says. The third covers the key check. The tests never call
+client's store, checks what each ending says, and reads what the page says when something fails. The
+third covers the key check. The tests never call
 Google, and the games in them are made up. No test uses a real browser.
 
 ## Change it
@@ -93,6 +94,10 @@ git config core.hooksPath .githooks
 To let Google's Gemini write the opponent's lines, copy `.env.example` to `.env` in the project folder
 and fill in `GEMINI_API_KEY`. Google may charge for the calls. The server reads the key and never sends
 it to the browser. If Gemini fails on a line, the stand-in answers that one, and the screen marks it.
+
+When it starts, the server prints one line that says which opponent is on and why. It does not try the
+key or the model first. If one of them is wrong, the log says so at each line, and the game goes on
+with the stand-in.
 
 ## Rules
 

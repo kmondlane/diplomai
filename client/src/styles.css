@@ -104,6 +104,8 @@ button, textarea { font: inherit; color: inherit; }
 
 .composer { display: grid; gap: 0.5rem; justify-items: start; }
 .composer label { font-weight: 600; }
+.composer-head { display: flex; flex-wrap: wrap; gap: 0 0.75rem; align-items: baseline; }
+.satire-near { display: none; }
 .composer textarea { width: 100%; padding: 0.625rem 0.75rem; border: 1px solid #6d7a86; border-radius: 6px; background: var(--card); resize: vertical; }
 
 .ending { display: grid; gap: 0.5rem; justify-items: start; padding: 1.25rem; color: #fff; background: var(--ink); border-radius: 8px; }
@@ -131,6 +133,7 @@ button, textarea { font: inherit; color: inherit; }
   .money strong { display: inline; font-size: 1.5rem; }
   .transcript { height: auto; min-height: 14rem; max-height: 60vh; padding: 0.75rem; }
   .said { max-width: 95%; }
+  .satire-near { display: inline; }
   .composer .primary, .intro .primary { width: 100%; }
 }
 

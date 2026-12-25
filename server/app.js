@@ -78,7 +78,7 @@ export function createApp({
   app.post('/api/session/:sessionId/interact', lineLimit, async (req, res, next) => {
     forgetIdleCalls();
     const call = calls.get(req.params.sessionId);
-    if (!call) return res.status(404).json({ error: 'This call has ended. Start a new one.', restart: true });
+    if (!call) return res.status(404).json({ error: 'This call is gone. It was quiet for too long, or the game was restarted. Start a new one.', restart: true });
 
     const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
     if (!text) return res.status(400).json({ error: 'Say something first.' });

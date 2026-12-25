@@ -27,7 +27,11 @@ export default function Composer() {
 
   return (
     <form className="composer" onSubmit={submit}>
-      <label htmlFor="line">Your line</label>
+      <div className="composer-head">
+        <label htmlFor="line">Your line</label>
+        {/* On phones only: with the keyboard open, the line at the top can slide out of view. */}
+        <span className="small satire-near">Satire. All of it is made up.</span>
+      </div>
       <textarea
         id="line"
         ref={box}
@@ -45,7 +49,9 @@ export default function Composer() {
       </p>
       {error && <p className="error" role="alert">{error}</p>}
       {lost ? (
-        <button type="button" className="primary" onClick={startCall}>Start a new call</button>
+        <button type="button" className="primary" onClick={startCall} disabled={busy}>
+          {busy ? 'Connecting…' : 'Start a new call'}
+        </button>
       ) : (
         <button type="submit" className="primary" disabled={busy || !text.trim()}>Say it</button>
       )}

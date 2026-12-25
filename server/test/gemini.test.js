@@ -82,3 +82,45 @@ test('spaces around a key are dropped, and spaces alone are no key', async () =>
   assert.equal(fetch.mock.calls[0].arguments[1].headers['x-goog-api-key'], KEY);
   assert.equal(chooseOpponent({ GEMINI_API_KEY: '  ' }).mode, 'scripted');
 });
+
+test('a refusal tells whoever runs the server what to check', async (t) => {
+  const log = t.mock.method(console, 'error', () => {});
+  const advice = {
+    400: /GEMINI_API_KEY/,
+    403: /GEMINI_API_KEY/,
+    402: /credit/,
+    404: /GEMINI_MODEL/,
+    429: /limit/,
+    503: /Google's side/,
+  };
+  for (const [status, expected] of Object.entries(advice)) {
+    const { reply, state } = await playOne(answer({ error: { message: `about ${KEY}` } }, Number(status)));
+    assert.equal(reply.source, 'scripted', status);
+    assert.equal(state.turn, 1, status);
+    const line = log.mock.calls.at(-1).arguments.join(' ');
+    assert.match(line, expected, status);
+    assert.ok(line.includes(status) && !line.includes(KEY), status);
+  }
+});
+
+test('the reason for the opponent is clear and shows no key', () => {
+  const why = (env) => chooseOpponent(env).why;
+  assert.match(why({}), /GEMINI_API_KEY is empty/);
+  assert.match(why({ GEMINI_API_KEY: KEY, OPPONENT: 'scripted' }), /OPPONENT is set to scripted/);
+  assert.match(why({ GEMINI_API_KEY: KEY }), /GEMINI_API_KEY is set\. Model: gemini-3\.5-flash-lite\./);
+  assert.match(why({ GEMINI_API_KEY: KEY, GEMINI_MODEL: 'gemini-made-up' }), /Model: gemini-made-up\./);
+  // A key pasted on the wrong line is not shown either.
+  const misplaced = why({ GEMINI_API_KEY: KEY, GEMINI_MODEL: KEY });
+  assert.ok(!misplaced.includes(KEY));
+  assert.match(misplaced, /GEMINI_MODEL/);
+});
+
+test('settings typed a little differently still count', async () => {
+  // Missing this one would mean paid calls that somebody meant to switch off.
+  for (const OPPONENT of [' scripted ', 'Scripted', 'SCRIPTED']) {
+    assert.equal(chooseOpponent({ GEMINI_API_KEY: KEY, OPPONENT }).mode, 'scripted', OPPONENT);
+  }
+  const modelFor = (GEMINI_MODEL) => chooseOpponent({ GEMINI_API_KEY: KEY, GEMINI_MODEL }).create().model;
+  assert.equal(modelFor(' models/gemini-made-up '), 'gemini-made-up');
+  assert.equal(modelFor('  '), 'gemini-3.5-flash-lite');
+});

@@ -1,8 +1,19 @@
 import ScriptedOpponent from './scripted.js';
 
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
-const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+export const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 const LONGEST_REPLY = 600;
+
+// What the person who runs the server can do about a refusal. Google's own text
+// stays out of the log, because it can quote the request.
+const adviceFor = (status) => {
+  if ([400, 401, 403].includes(status)) return 'Check GEMINI_API_KEY.';
+  if (status === 404) return 'Check GEMINI_MODEL: Google does not know that name.';
+  if (status === 402) return 'The prepaid credit at Google is used up.';
+  if (status === 429) return 'Over a limit or a spending cap at Google.';
+  if (status >= 500) return "The trouble is on Google's side.";
+  return '';
+};
 
 const instructions = ({ state, changes }) => `
 You write one side of a satirical phone game. You play a comic caricature of Donald Trump who is
@@ -80,7 +91,7 @@ export default class GeminiOpponent {
         signal: AbortSignal.timeout(this.timeoutMs),
       },
     );
-    if (!response.ok) throw new Error(`Google answered with status ${response.status}`);
+    if (!response.ok) throw new Error(`Google answered with status ${response.status}. ${adviceFor(response.status)}`.trim());
 
     const data = await response.json();
     const candidate = data.candidates?.[0];
