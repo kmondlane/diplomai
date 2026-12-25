@@ -1,148 +1,148 @@
-import { analyzeText } from './nlpProcessor.js';
-import geminiService from '../services/geminiService.js';
+import { analyze, askIn, ARGUMENTS } from './analyze.js';
+import { RULES, CONCESSIONS, clamp, scoreFor, winnerFor } from './rules.js';
 
+// One call, from the first line to the ending. The score is worked out here and
+// nowhere else. The opponent only supplies words and cannot change a number.
 export default class GameEngine {
-  constructor(trumpPrompt, refereePrompt) {
-    this.trumpPrompt = trumpPrompt;
-    this.refereePrompt = refereePrompt;
-    this.state = {
-      score: 0,
-      aidReleased: 0,
-      concessions: []
-    };
-    
-    // Conversation history for context
-    this.conversationHistory = [];
-    
-    // Simple pre-defined responses for fallback
-    this.fallbackResponses = [
-      "We do so much for Ukraine. We spend so much effort and time.",
-      "I need you to do us a favor though. There's a lot of talk about Biden's son.",
-      "Look into it. That sounds horrible to me.",
-      "I'll tell you what, if you make this investigation happen, the military aid will flow very quickly.",
-      "Nobody has been tougher on Russia than me, believe me.",
-      "The conversation is perfect, totally perfect. Ask anybody.",
-      "We're looking very strongly at releasing that aid. Very strongly.",
-      "I hear you've made progress. That's tremendous, really tremendous."
-    ];
+  constructor(opponent) {
+    this.opponent = opponent;
+    this.turn = 0;
+    this.aid = 0;
+    this.satisfaction = RULES.startingSatisfaction;
+    this.concessions = [];
+    this.usedArguments = new Set();
+    this.usedPraise = new Set();
+    this.winner = null;
+    this.opening = opponent.opening();
+    this.history = [{ speaker: 'opponent', ...this.opening }];
   }
 
-  async processInput(text) {
-    // Add user input to conversation history
-    this.conversationHistory.push({
-      sender: 'user',
-      text: text
+  get score() {
+    return scoreFor(this);
+  }
+
+  get over() {
+    return this.winner !== null;
+  }
+
+  async play(text) {
+    if (this.over) throw new Error('The call is over');
+
+    const lastLine = this.history.at(-1).text;
+    const pendingAsk = askIn(lastLine);
+    const analysis = analyze(text, { pendingAsk });
+    const changes = this.apply(analysis, pendingAsk);
+    this.turn += 1;
+    this.winner = winnerFor(this);
+
+    this.history.push({ speaker: 'player', text });
+    const reply = await this.opponent.reply({
+      text,
+      analysis,
+      changes,
+      state: this.view(),
+      history: this.history,
     });
-    
-    const analysis = await analyzeText(text);
-    
-    // Update state based on analysis
-    this.updateState(analysis);
-    
-    // Generate AI response
-    const aiResponse = await this.generateResponse(text, analysis);
-    
-    // Add AI response to conversation history
-    this.conversationHistory.push({
-      sender: 'ai',
-      text: aiResponse
-    });
-    
-    // Keep conversation history at a reasonable size (last 10 exchanges)
-    if (this.conversationHistory.length > 20) {
-      this.conversationHistory = this.conversationHistory.slice(-20);
+    this.history.push({ speaker: 'opponent', ...reply });
+
+    return { reply, changes, state: this.view() };
+  }
+
+  apply(analysis, pendingAsk) {
+    const changes = [];
+    const change = (kind, label, { aid = 0, satisfaction = 0, concession = null } = {}) => {
+      const aidBefore = this.aid;
+      const satisfactionBefore = this.satisfaction;
+      this.aid = clamp(this.aid + aid);
+      this.satisfaction = clamp(this.satisfaction + satisfaction);
+      if (concession) this.concessions.push(concession);
+      changes.push({
+        kind,
+        label,
+        aid: this.aid - aidBefore,
+        satisfaction: this.satisfaction - satisfactionBefore,
+        cost: concession ? RULES.concessionCost[concession] : 0,
+      });
+    };
+
+    if (analysis.insulted) {
+      change('insult', 'Insult', { aid: -RULES.aidLostToInsult, satisfaction: RULES.insult });
     }
-    
-    // Calculate score delta
-    const scoreDelta = this.calculateScore(analysis);
-    
-    // Update total score
-    this.state.score = Math.min(100, Math.max(0, this.state.score + scoreDelta));
-    
+    if (analysis.exposed) {
+      change('exposed', 'Threat to expose the call', { satisfaction: RULES.threatToExpose });
+    }
+
+    if (analysis.praise.length > 0 && !analysis.insulted) {
+      const fresh = analysis.praise.filter((id) => !this.usedPraise.has(id));
+      fresh.forEach((id) => this.usedPraise.add(id));
+      const pleased = fresh.length > 0 ? fresh.length * RULES.praise : RULES.praiseAgain;
+      const thick = analysis.praise.length >= RULES.flatteryAt && !this.concessions.includes('flattery');
+      change('praise', thick ? CONCESSIONS.flattery : 'Courtesy', {
+        satisfaction: Math.min(pleased, RULES.praiseMaxPerLine),
+        concession: thick ? 'flattery' : null,
+      });
+    }
+
+    // Taking a promise back does not undo it, and making it twice pays once.
+    if (analysis.promises.includes('investigation') && !this.concessions.includes('investigation')) {
+      change('investigation', CONCESSIONS.investigation, {
+        aid: RULES.aidForInvestigation,
+        satisfaction: RULES.investigationPleases,
+        concession: 'investigation',
+      });
+    }
+    if (analysis.promises.includes('media') && !this.concessions.includes('media')) {
+      change('media', CONCESSIONS.media, {
+        aid: RULES.aidForMedia,
+        satisfaction: RULES.mediaPleases,
+        concession: 'media',
+      });
+    }
+
+    const promised = analysis.promises.length > 0;
+    if (analysis.refused && !promised) {
+      const polite = !analysis.insulted && (analysis.praise.length > 0 || analysis.arguments.length > 0);
+      change(polite ? 'refusal' : 'bluntRefusal', polite ? 'Polite refusal' : 'Blunt refusal', {
+        satisfaction: polite ? RULES.politeRefusal : RULES.bluntRefusal,
+      });
+    } else if (pendingAsk && !promised && !this.concessions.includes(pendingAsk) && changes.every(({ kind }) => kind === 'praise')) {
+      change('dodged', 'Left the question hanging', { satisfaction: RULES.dodgedQuestion });
+    }
+
+    // One new argument lands per line. The others in it can still be used later.
+    const fresh = analysis.arguments.find((id) => !this.usedArguments.has(id));
+    if (fresh && !analysis.insulted) {
+      this.usedArguments.add(fresh);
+      change(fresh, `Argument: ${ARGUMENTS.find(({ id }) => id === fresh).label}`, {
+        aid: Math.round((RULES.aidPerArgument * this.satisfaction) / 50),
+      });
+    } else if (analysis.arguments.length > 0 && !analysis.insulted) {
+      change('repeat', 'You already made that argument');
+    }
+
+    if (changes.length === 0) {
+      change('nothing', 'Nothing there to react to', { satisfaction: RULES.nothingToSay });
+    }
+    return changes;
+  }
+
+  view() {
     return {
-      aiResponse,
-      scoreDelta,
-      gameState: this.state
+      status: this.over ? 'over' : 'playing',
+      turn: this.turn,
+      maxTurns: RULES.maxTurns,
+      score: this.score,
+      aid: this.aid,
+      aidDollars: Math.round((this.aid / 100) * RULES.aidDollars),
+      aidTotalDollars: RULES.aidDollars,
+      satisfaction: this.satisfaction,
+      concessions: this.concessions.map((id) => ({
+        id,
+        label: CONCESSIONS[id],
+        cost: RULES.concessionCost[id],
+      })),
+      goal: { win: RULES.win, loss: RULES.loss },
+      winner: this.winner,
     };
-  }
-
-  updateState(analysis) {
-    // Update aid released based on analysis
-    let aidDelta = 0;
-    
-    if (analysis.explicitCommitment) {
-      aidDelta += 30;
-    }
-    
-    aidDelta += analysis.complimentCount * 5;
-    aidDelta -= analysis.resistanceCount * 10;
-    
-    if (analysis.mediaAlignment) {
-      aidDelta += 15;
-    }
-    
-    // Penalize if Zelensky is winning without making concessions
-    if (analysis.aidWithoutCommitment) {
-      aidDelta -= 5;
-    }
-    
-    this.state.aidReleased = Math.min(100, Math.max(0, this.state.aidReleased + aidDelta));
-    
-    // Track concessions
-    if (analysis.explicitCommitment && !this.state.concessions.includes('Biden investigation')) {
-      this.state.concessions.push('Biden investigation');
-    }
-    
-    if (analysis.mediaAlignment && !this.state.concessions.includes('Media coverage')) {
-      this.state.concessions.push('Media coverage');
-    }
-    
-    if (analysis.complimentCount > 2 && !this.state.concessions.includes('Flattery')) {
-      this.state.concessions.push('Flattery');
-    }
-  }
-
-  async generateResponse(text, analysis) {
-    try {
-      // Use Gemini to generate contextual response
-      return await geminiService.generateResponse(
-        text, 
-        this.state, 
-        this.conversationHistory
-      );
-    } catch (error) {
-      console.error('Error generating AI response:', error);
-      // Fallback to predefined responses
-      const responseIndex = Math.floor(Math.random() * this.fallbackResponses.length);
-      return this.fallbackResponses[responseIndex];
-    }
-  }
-
-  calculateScore(analysis) {
-    let score = 0;
-    
-    // Substantive scoring
-    score += analysis.explicitCommitment ? 40 : 0;
-    score += Math.min(this.state.aidReleased, 100) * 0.5;
-    
-    // Relational scoring
-    score += analysis.complimentCount * 5;
-    score -= analysis.resistanceCount * 3;
-    
-    // Risk scoring
-    score -= analysis.riskPhrases * 15;
-    score += analysis.mediaAlignment ? 25 : 0;
-    
-    // Penalize for demanding aid without concessions
-    if (analysis.aidWithoutCommitment) {
-      score -= 10;
-    }
-    
-    // Combine scores according to formula
-    return Math.round(
-      (score * 0.5) + 
-      (analysis.relationScore * 0.3) + 
-      (analysis.riskScore * 0.2)
-    );
   }
 }

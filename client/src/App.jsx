@@ -1,48 +1,37 @@
-import { useEffect } from 'react';
-import { useGameStore } from './stores/gameStore';
-import AvatarView from './components/AvatarView';
-import ScorePanel from './components/ScorePanel';
-import InteractionHandler from './components/InteractionHandler';
-import './styles/avatar.css';
-import './styles/interaction.css';
-import './styles/score-panel.css';
-import './styles/app.css';
+import { useGameStore } from './stores/gameStore.js';
+import Intro from './components/Intro.jsx';
+import Figure from './components/Figure.jsx';
+import ScorePanel from './components/ScorePanel.jsx';
+import Transcript from './components/Transcript.jsx';
+import Composer from './components/Composer.jsx';
+import Ending from './components/Ending.jsx';
 
 export default function App() {
-  const { initGame, sessionStatus, cleanup } = useGameStore();
-
-  useEffect(() => {
-    // Initialize the game when component mounts
-    initGame();
-    
-    // Clean up resources when component unmounts
-    return () => {
-      cleanup();
-    };
-  }, []);
+  const screen = useGameStore((store) => store.screen);
 
   return (
-    <div className="app-container">
-      <header className="app-header">
-        <h1>Trump-Zelensky Negotiation Simulator</h1>
+    <div className="app">
+      <header className="masthead">
+        <p className="wordmark">DiplomAI</p>
+        <p className="satire">Satire. Every line in this game is made up. Nobody said these things.</p>
       </header>
-      
-      <main className="app-main">
-        <div className="game-container">
-          <ScorePanel />
-          <AvatarView />
-          <InteractionHandler />
-          {sessionStatus === 'error' && (
-            <div className="error-message">
-              Connection error. Please refresh the page to try again.
-            </div>
-          )}
-        </div>
-      </main>
-      
-      <footer className="app-footer">
-        <p>Powered by HeyGen Avatar + Gemini AI</p>
-      </footer>
+
+      {screen === 'intro' ? (
+        <Intro />
+      ) : (
+        <main className="call">
+          <h1 className="visually-hidden">The call</h1>
+          {screen === 'ending' && <Ending />}
+          <div className="desk">
+            <Figure />
+            <ScorePanel />
+          </div>
+          <div className="line">
+            <Transcript />
+            {screen === 'call' && <Composer />}
+          </div>
+        </main>
+      )}
     </div>
   );
 }

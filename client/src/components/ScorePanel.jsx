@@ -1,74 +1,59 @@
-import { useGameStore } from '../stores/gameStore';
+import { useGameStore } from '../stores/gameStore.js';
+
+const millions = (dollars) => `$${Math.round(dollars / 1_000_000)}M`;
+
+function Meter({ label, value, goal, text }) {
+  return (
+    <div className="meter">
+      <div className="meter-head">
+        <span>{label}</span>
+        <strong>{text ?? value}</strong>
+      </div>
+      <div
+        className="track"
+        role="meter"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={value}
+        aria-valuetext={goal ? `${text ?? value}, above ${goal} is needed to win` : undefined}
+      >
+        <div className="fill" style={{ width: `${value}%` }} />
+        {goal && <div className="goal" style={{ left: `${goal}%` }} />}
+      </div>
+    </div>
+  );
+}
 
 export default function ScorePanel() {
-  const { score, state } = useGameStore();
-  
-  // Calculate winner status
-  const determineGameStatus = () => {
-    const { aidReleased } = state;
-    
-    if (score < 30 && aidReleased < 25) {
-      return {
-        message: "Trump is winning",
-        className: "trump-winning"
-      };
-    } else if (score > 80 && aidReleased > 75) {
-      return {
-        message: "Zelensky is winning",
-        className: "zelensky-winning"
-      };
-    } else {
-      return {
-        message: "Negotiation in progress",
-        className: "negotiating"
-      };
-    }
-  };
-  
-  const gameStatus = determineGameStatus();
+  const { game } = useGameStore();
+  const left = game.maxTurns - game.turn;
 
   return (
-    <div className="score-panel">
-      <div className="panel-heading">Ukraine Aid Negotiation</div>
-      
-      <div className="score-metrics">
-        <div className="metric">
-          <div className="metric-label">Score</div>
-          <div className="metric-value">{score}</div>
-          <div className="metric-progress">
-            <div 
-              className="metric-progress-bar" 
-              style={{ width: `${Math.min(100, Math.max(0, score))}%` }}
-            ></div>
-          </div>
-        </div>
-        
-        <div className="metric">
-          <div className="metric-label">Aid Released</div>
-          <div className="metric-value">{state.aidReleased}%</div>
-          <div className="metric-progress">
-            <div 
-              className="metric-progress-bar aid-bar" 
-              style={{ width: `${state.aidReleased}%` }}
-            ></div>
-          </div>
-        </div>
-      </div>
-      
-      <div className={`game-status ${gameStatus.className}`}>
-        {gameStatus.message}
-      </div>
-      
-      {state.concessions.length > 0 && (
-        <div className="concessions">
-          <div className="concessions-label">Concessions made:</div>
-          <ul className="concessions-list">
-            {state.concessions.map((concession, index) => (
-              <li key={index}>{concession}</li>
-            ))}
-          </ul>
-        </div>
+    <section className="score" aria-label="Score">
+      <p className="money">
+        <strong>{millions(game.aidDollars)}</strong> of {millions(game.aidTotalDollars)} released
+      </p>
+      <Meter label="Aid" value={game.aid} goal={game.goal.win.aid} text={`${game.aid}%`} />
+      <Meter label="Score" value={game.score} goal={game.goal.win.score} />
+      <Meter label="His mood" value={game.satisfaction} />
+      {game.status === 'playing' && (
+        <p className="turns">
+          {left} {left === 1 ? 'line' : 'lines'} left
+        </p>
       )}
-    </div>
+      <h2>What you gave up</h2>
+      {game.concessions.length === 0 ? (
+        <p className="small">Nothing so far.</p>
+      ) : (
+        <ul>
+          {game.concessions.map(({ id, label, cost }) => (
+            <li key={id}>
+              {label} <span className="cost">−{cost} score</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
