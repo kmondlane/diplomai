@@ -16,7 +16,7 @@ test('keys are found, and their text is not in the answer', () => {
     'form.html': `<input value="${fake(58)}==">`,
     'code.js': `const secret = '${fake(32)}';`,
     'settings.txt': `GEMINI_API_KEY=${fake(35)}`,
-    'start.bat': `set HEYGEN_API_KEY=${fake(40)}`,
+    'start.bat': `set SOME_API_KEY=${fake(40)}`,
     'attribute.html': `<a data-key=${fake(58)}==>`,
     'token.txt': `${['gh', 'p_'].join('')}${fake(36)}`,
   };

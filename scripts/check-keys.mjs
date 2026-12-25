@@ -14,7 +14,7 @@ const RULES = [
   { name: 'GitHub token', pattern: /\b(?:gh[pousr]_[0-9A-Za-z]{36,}|github_pat_[0-9A-Za-z_]{22,})/ },
   { name: 'AWS access key', pattern: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/ },
   { name: 'private key', pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
-  // HeyGen keys have no fixed start: they are long base64 text ending in "=".
+  // Some keys have no fixed start: they are long base64 text ending in "=".
   { name: 'long key', pattern: /["'`=\s][0-9A-Za-z+/]{40,}={1,2}(?=["'`\s<>,;)&]|$)/ },
   {
     name: 'key written into the code',
